@@ -1,0 +1,11 @@
+# CMake 构建输出
+/build/
+/cmake-build-*/
+
+# CLion 本地状态
+.idea/workspace.xml
+.idea/debug-profiles.local.json
+
+# 系统杂项
+.DS_Store
+Thumbs.db
