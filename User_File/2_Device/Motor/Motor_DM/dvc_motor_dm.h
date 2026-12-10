@@ -257,9 +257,9 @@ public:
 
     void CAN_Send_Save_Zero() const;
 
-    void TIM_100ms_Alive_PeriodElapsedCallback();
+    void TIM_100ms_Alive_PeriodElapsedCallback(bool auto_recover = true);
 
-    void TIM_Send_PeriodElapsedCallback();
+    void TIM_Send_PeriodElapsedCallback(bool auto_recover = true);
 
 protected:
     // 初始化相关变量

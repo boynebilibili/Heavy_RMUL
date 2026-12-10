@@ -163,6 +163,16 @@ add_executable(
         User_File/3_Heavy/ChassisClimbingMotorControl.h
         User_File/2_Device/Radar/VL53L0X.cpp
         User_File/2_Device/Radar/VL53L0X.h
+        User_File/3_Heavy/PowerControl.cpp
+        User_File/3_Heavy/PowerControl.h
+        User_File/3_Heavy/InterBoardCommunication.cpp
+        User_File/3_Heavy/InterBoardCommunication.h
+        User_File/3_Heavy/GimbalYaw.cpp
+        User_File/3_Heavy/GimbalYaw.h
+        User_File/2_Device/Motor/Motor_Ktech/dvc_motor_ktech.cpp
+        User_File/2_Device/Motor/Motor_Ktech/dvc_motor_ktech.h
+        User_File/3_Heavy/ChassisFSM.cpp
+        User_File/3_Heavy/ChassisFSM.h
 )
 
 # User link_libraries BEGIN

@@ -321,7 +321,7 @@ void Class_Motor_DM_Normal::CAN_Send_Save_Zero() const
  * @brief TIM定时器中断定期检测电机是否存活, 检测周期取决于电机掉线时长
  *
  */
-void Class_Motor_DM_Normal::TIM_100ms_Alive_PeriodElapsedCallback()
+void Class_Motor_DM_Normal::TIM_100ms_Alive_PeriodElapsedCallback(bool auto_recover)
 {
     // 判断该时间段内是否接收过电机数据
     if (Flag == Pre_Flag)
@@ -337,7 +337,7 @@ void Class_Motor_DM_Normal::TIM_100ms_Alive_PeriodElapsedCallback()
 
     Pre_Flag = Flag;
 
-    if (Motor_DM_Status == Motor_DM_Status_DISABLE)
+    if (auto_recover && Motor_DM_Status == Motor_DM_Status_DISABLE)
     {
         CAN_Send_Enter();
     }
@@ -347,7 +347,7 @@ void Class_Motor_DM_Normal::TIM_100ms_Alive_PeriodElapsedCallback()
  * @brief TIM定时器中断发送出去的回调函数, 计算周期取决于自主设置的控制周期
  *
  */
-void Class_Motor_DM_Normal::TIM_Send_PeriodElapsedCallback()
+void Class_Motor_DM_Normal::TIM_Send_PeriodElapsedCallback(bool auto_recover)
 {
     if (Rx_Data.Control_Status == Motor_DM_Control_Status_ENABLE)
     {
@@ -361,7 +361,7 @@ void Class_Motor_DM_Normal::TIM_Send_PeriodElapsedCallback()
 
         Output();
     }
-    else
+    else if (auto_recover)
     {
         if (Rx_Data.Control_Status == Motor_DM_Control_Status_DISABLE)
         {

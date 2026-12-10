@@ -29,10 +29,13 @@
 #include "1_Middleware/System/Timestamp/sys_timestamp.h"
 
 #include "3_Heavy/ChassisMotor.h"
+#include "3_Heavy/ChassisControl.h"
+#include "3_Heavy/ChassisFSM.h"
 #include "2_Device/Remote/dr16.h"
 #include "3_Heavy/Debug.h"
 #include "2_Device/BSP/BMI088/bsp_bmi088.h"
 #include "3_Heavy/ChassisClimbingMotorControl.h"
+#include "3_Heavy/GimbalYaw.h"
 /* Private macros ------------------------------------------------------------*/
 
 /* Private types -------------------------------------------------------------*/
@@ -67,14 +70,18 @@ void CAN2_Callback(FDCAN_RxHeaderTypeDef &Header,
     {
         switch (Header.Identifier)
         {
-            case 0x13:
-                if ((Buffer[0] & 0x0F) == 0x03)
+            case Climb::Motor_0_Feedback_ID:
+                if ((Buffer[0] & 0x0F) == Climb::Motor_0_ID)
                     Climb::Motor[0].CAN_RxCpltCallback();
                 break;
 
-            case 0x12:
-                if ((Buffer[0] & 0x0F) == 0x02)
+            case Climb::Motor_1_Feedback_ID:
+                if ((Buffer[0] & 0x0F) == Climb::Motor_1_ID)
                     Climb::Motor[1].CAN_RxCpltCallback();
+                break;
+
+            default:
+                GimbalYaw::Motor.CAN_RxCpltCallback(Header, Buffer);
                 break;
         }
     }
@@ -124,40 +131,55 @@ void Task1s_Callback()
 void Task1ms_Callback()
 {
     static uint16_t count = 0;
-    static uint16_t count_imu = 0;
-
+    static auto previous_mode = Chassis_FSM::DISABLE;
     count++;
 
-    // BMI088 128ms任务
-    if (++count_imu >= 128)
-    {
-        count_imu = 0;
-        BSP_BMI088.TIM_128ms_Calculate_PeriodElapsedCallback();
-    }
-
-    // 遥控器在线检测
     DR16::Alive_Check();
+    DR16::Remote_Data remote = {};
+    const bool remote_online = DR16::Get_Data(remote);
+    const auto mode = Chassis_FSM::Update(remote, remote_online);
 
-    // 每100ms发送达妙电机失能帧，尝试获取反馈
-    if (count >= 100)
+    if (previous_mode == Chassis_FSM::CLIMB && mode != previous_mode)
+        Climb::Disable();
+
+    switch (mode)
     {
-        // 请求 CAN ID 0x03 电机反馈
+        case Chassis_FSM::NORMAL:
+            Chassis_Control::Run_Normal(remote);
+            break;
+        case Chassis_FSM::SPIN:
+            Chassis_Control::Run_Spin(remote);
+            break;
+        case Chassis_FSM::CLIMB:
+            Chassis_Control::Disable();
+            // 仅入挡时使能，故障退出后不在同一挡位自动重试。
+            if (previous_mode != mode)
+                Climb::Enable();
+            Chassis_Control::Run_Climb();
+            break;
+        default:
+            Chassis_Control::Disable();
+            break;
+    }
+    previous_mode = mode;
+    Chassis_Motor::Send();
+    Climb::Update();
+    GimbalYaw::Update(mode, remote.ch[0]);
+
+    // 100 ms 在线检测窗口内查询两次，闭环运行时已有控制帧回传。
+    if (!Climb::Is_Ready() && count % 50 == 0)
+    {
         uint8_t data1[8] = {
-            0x03, 0x00, 0xCC, 0, 0, 0, 0, 0
+            Climb::Motor_0_ID, 0x00, 0xCC, 0, 0, 0, 0, 0
         };
 
-        // 请求 CAN ID 0x02 电机反馈
         uint8_t data2[8] = {
-            0x02, 0x00, 0xCC, 0, 0, 0, 0, 0
+            Climb::Motor_1_ID, 0x00, 0xCC, 0, 0, 0, 0, 0
         };
 
         CAN_Transmit_Data(&hfdcan2, 0x7FF, data1, 8);
         CAN_Transmit_Data(&hfdcan2, 0x7FF, data2, 8);
     }
-
-    // 禁止CAN1底盘电机输出
-    memset(CAN1_0x200_Tx_Data, 0, 8);
-    Chassis_Motor::Send();
 
     // 每10ms发送VOFA数据
     if (count % 10 == 0)
@@ -301,8 +323,11 @@ void Task_Init()
     HAL_TIM_Base_Start_IT(&htim7);
     HAL_TIM_Base_Start_IT(&htim8);
 
+    Chassis_FSM::Reset();
     Chassis_Motor::Init();
+    Chassis_Control::Disable();
     Climb::Init();
+    GimbalYaw::Init();
     CAN_Init(&hfdcan1, CAN1_Callback);
     CAN_Init(&hfdcan2, CAN2_Callback);
     SPI_Init(&hspi2, SPI2_Callback);

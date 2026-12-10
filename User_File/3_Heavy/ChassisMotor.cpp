@@ -7,14 +7,23 @@
 namespace Chassis_Motor {
     Class_Motor_DJI_C620 Motor[4];
 
-    void Init() {
-        Motor[0].Init(&hfdcan1, Motor_DJI_ID_0x201);
-        Motor[1].Init(&hfdcan1, Motor_DJI_ID_0x202);
-        Motor[2].Init(&hfdcan1, Motor_DJI_ID_0x203);
-        Motor[3].Init(&hfdcan1, Motor_DJI_ID_0x206);
+    namespace
+    {
+        constexpr Enum_Motor_DJI_ID wheel_ids[4] =
+        {
+            Motor_DJI_ID_0x201,  // 左前
+            Motor_DJI_ID_0x202,  // 右前
+            Motor_DJI_ID_0x203,  // 左后
+            Motor_DJI_ID_0x204   // 右后
+        };
+    }
 
-        for (auto &motor : Motor)
-        {   //TODO 这个pid参数是牢景代码控制电流换算过来的,待测
+    void Init() {
+        for (int i = 0; i < 4; ++i)
+        {
+            auto &motor = Motor[i];
+            motor.Init(&hfdcan1, wheel_ids[i]);
+            // TODO: 这组 PID 参数由原电流环参数换算，待测。
             motor.PID_Omega.Init(
                 1.2155f,       // Kp
                 1.6117f,       // Ki

@@ -18,14 +18,14 @@ namespace Climb
     void Init()
     {
         // 必须与达妙上位机的控制幅值一致
-        constexpr float pmax = 12.5f;
+        constexpr float pmax = 3.14159f;
         constexpr float vmax = 45.0f;
         constexpr float tmax = 54.0f;
 
         Motor[0].Init(
             &hfdcan2,
-            0x12,
-            0x02,
+            Motor_0_Feedback_ID,
+            Motor_0_ID,
             Motor_DM_Control_Method_NORMAL_ANGLE_OMEGA,
             pmax,
             vmax,
@@ -34,8 +34,8 @@ namespace Climb
 
         Motor[1].Init(
             &hfdcan2,
-            0x11,
-            0x01,
+            Motor_1_Feedback_ID,
+            Motor_1_ID,
             Motor_DM_Control_Method_NORMAL_ANGLE_OMEGA,
             pmax,
             vmax,
@@ -57,8 +57,10 @@ namespace Climb
 
         for (auto &motor : Motor)
         {
-            if (motor.Get_Control_Status() !=
-                Motor_DM_Control_Status_DISABLE)
+            // 第一档从机械零位出发，留一点角度反馈误差余量。
+            constexpr float zero_tolerance = 0.05f;
+            if (motor.Get_Control_Status() != Motor_DM_Control_Status_DISABLE ||
+                std::fabs(motor.Get_Now_Angle()) > zero_tolerance)
                 return;
         }
 
@@ -78,6 +80,9 @@ namespace Climb
 
     void Disable()
     {
+        if (!Enabled)
+            return;
+
         Enabled = false;
         Ready = false;
 
@@ -92,7 +97,7 @@ namespace Climb
         float right_angle,
         float max_omega)
     {
-        if (!Ready)
+        if (!Enabled)
             return;
 
         if (!std::isfinite(left_angle) ||
@@ -108,6 +113,11 @@ namespace Climb
         {
             motor.Set_Control_Omega(max_omega);
         }
+    }
+
+    bool Is_Ready()
+    {
+        return Ready;
     }
 
     bool Is_In_Position()
@@ -144,7 +154,7 @@ namespace Climb
 
             for (auto &motor : Motor)
             {
-                motor.TIM_100ms_Alive_PeriodElapsedCallback();
+                motor.TIM_100ms_Alive_PeriodElapsedCallback(false);
             }
         }
 
@@ -187,7 +197,7 @@ namespace Climb
         // 直接复用原库的控制报文发送
         for (auto &motor : Motor)
         {
-            motor.TIM_Send_PeriodElapsedCallback();
+            motor.TIM_Send_PeriodElapsedCallback(false);
         }
     }
 }

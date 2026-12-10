@@ -121,9 +121,17 @@ void Class_BMI088::TIM_125us_Calculate_PeriodElapsedCallback()
     Struct_BMI088_Status shadow_accel_status = Accel_Status;
 
     // 角速度合法且在最大角加速度范围内则保存, 否则使用上次的数据
+    static uint64_t last_gyro_sample = 0;
     Vector_Original_Gyro = BMI088_Gyro.Get_Raw_Gyro();
     if (BMI088_Gyro.Get_Valid_Flag())
     {
+        // 即使 EKF 尚未初始化，也可用新鲜的角速度做反向补偿。
+        if (shadow_gyro_status.Update_Flag && shadow_gyro_status.Update_Timestamp != last_gyro_sample)
+        {
+            last_gyro_sample = shadow_gyro_status.Update_Timestamp;
+            Gyro_Tick = HAL_GetTick();
+            Has_Gyro = true;
+        }
         if (BMI088_Accel.Get_Heater_Enable())
         {
             // 加热使能, 则使用校准后数据
@@ -337,6 +345,12 @@ void Class_BMI088::TIM_125us_Calculate_PeriodElapsedCallback()
         if (BMI088_Gyro.Get_Valid_Flag())
         {
             Vector_Pre_Valid_Gyro = Vector_Original_Gyro;
+            // 仅新陀螺仪样本刷新时间，避免预测循环掩盖断流。
+            if (shadow_gyro_status.Update_Flag)
+            {
+                Attitude_Tick = HAL_GetTick();
+                Has_Attitude = true;
+            }
         }
     }
 }

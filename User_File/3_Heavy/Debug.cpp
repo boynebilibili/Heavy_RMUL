@@ -7,6 +7,7 @@
 #include "2_Device/Remote/dr16.h"
 #include "2_Device/BSP/BMI088/bsp_bmi088.h"
 #include "3_Heavy/ChassisClimbingMotorControl.h"
+#include "3_Heavy/GimbalYaw.h"
 
 extern USBD_HandleTypeDef hUsbDeviceHS;
 
@@ -14,7 +15,7 @@ namespace Debug
 {
     Class_Vofa_USB Vofa;
 
-    float Data[11] = {};
+    float Data[17] = {};
 
     void Init()
     {
@@ -23,7 +24,7 @@ namespace Debug
         Vofa.Init();
 
         Vofa.Set_Data(
-            11,
+            17,
             &Data[0],
             &Data[1],
             &Data[2],
@@ -34,7 +35,9 @@ namespace Debug
             &Data[7],
             &Data[8],//imu
             &Data[9],//dm电机角度
-            &Data[10]//dm电机角度
+            &Data[10],//dm电机角度
+            &Data[11], // MS9015 V3 电机角度
+            &Data[12], &Data[13], &Data[14], &Data[15], &Data[16]
         );
     }
 
@@ -84,6 +87,15 @@ namespace Debug
         // DM8009P 当前角度
         Data[9]  = Climb::Motor[0].Get_Now_Angle();
         Data[10] = Climb::Motor[1].Get_Now_Angle();
+
+        // MS9015 V3 实测多圈角度，单位 rad
+        Data[11] = GimbalYaw::Motor.Get_Feedback().Multi_Turn_Angle;
+        const auto &yaw = GimbalYaw::diagnostics;
+        Data[12] = static_cast<float>(yaw.mode);
+        Data[13] = yaw.body_rate;
+        Data[14] = yaw.command;
+        Data[15] = yaw.heading_error;
+        Data[16] = static_cast<float>(yaw.status);
         Vofa.TIM_1ms_Write_PeriodElapsedCallback();
     }
 }

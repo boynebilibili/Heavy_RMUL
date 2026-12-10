@@ -54,6 +54,16 @@ public:
 
     void Init();
 
+    bool Has_Fresh_Gyro() const
+    {
+        return Has_Gyro && HAL_GetTick() - Gyro_Tick < 20U;
+    }
+
+    bool Has_Fresh_Attitude() const
+    {
+        return EKF_Init_Finished_Flag && Has_Attitude && HAL_GetTick() - Attitude_Tick < 20U;
+    }
+
     inline Class_Matrix_f32<3, 1> Get_Original_Accel() const;
 
     inline Class_Matrix_f32<3, 1> Get_Original_Gyro() const;
@@ -155,6 +165,10 @@ protected:
     // 陀螺仪校正后的原始数据
     Class_Matrix_f32<3, 1> Vector_Original_Gyro;
 
+    volatile uint32_t Gyro_Tick = 0;
+    volatile bool Has_Gyro = false;
+    volatile uint32_t Attitude_Tick = 0;
+    volatile bool Has_Attitude = false;
     // 欧拉角, Yaw-Pitch-Roll顺序
     Class_Matrix_f32<3, 1> Vector_Euler_Angle;
     // 旋转矩阵

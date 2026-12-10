@@ -8,6 +8,11 @@
 
 namespace Climb
 {
+    inline constexpr uint8_t Motor_0_ID = 0x03;
+    inline constexpr uint8_t Motor_1_ID = 0x02;
+    inline constexpr uint8_t Motor_0_Feedback_ID = 0x13;
+    inline constexpr uint8_t Motor_1_Feedback_ID = 0x12;
+
     extern Class_Motor_DM_Normal Motor[2];
 
     void Init();
@@ -15,11 +20,12 @@ namespace Climb
     void Enable();
     void Disable();
 
-    void Set_Position(float angle, float max_omega);
+    void Set_Position(float left_angle, float right_angle, float max_omega);
 
     void Update();
 
     bool Is_Online();
+    bool Is_Ready();
     bool Is_In_Position();
 }
 
