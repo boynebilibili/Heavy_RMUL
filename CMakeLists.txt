@@ -205,3 +205,7 @@ add_custom_command(
         COMMENT "Building ${HEX_FILE}
 Building ${BIN_FILE}"
 )
+
+include(User_Config/STM32Flash.cmake)
+stm32_add_flash_target(${PROJECT_NAME}.elf
+        "${CMAKE_CURRENT_LIST_DIR}/User_Config/atk-hswldbg-stm32h723.cfg")
