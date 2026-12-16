@@ -419,6 +419,12 @@ public:
 
     void TIM_Calculate_PeriodElapsedCallback();
 
+    int16_t Calculate_Command();
+
+    void Get_Command_Power_Coefficients(float &quadratic, float &linear, float &constant) const;
+
+    void Write_Command(int16_t command);
+
 protected:
     // 初始化相关变量
 
@@ -455,8 +461,6 @@ protected:
     uint32_t Flag = 0;
     // 前一时刻的电机接收flag
     uint32_t Pre_Flag = 0;
-    // 输出量
-    float Out = 0.0f;
 
     // 读变量
 
@@ -487,8 +491,6 @@ protected:
     void Data_Process();
 
     void PID_Calculate();
-
-    void Output();
 };
 
 /* Exported variables --------------------------------------------------------*/

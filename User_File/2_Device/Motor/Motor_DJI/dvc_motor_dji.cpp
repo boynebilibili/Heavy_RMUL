@@ -829,15 +829,29 @@ void Class_Motor_DJI_C620::TIM_100ms_Alive_PeriodElapsedCallback()
  */
 void Class_Motor_DJI_C620::TIM_Calculate_PeriodElapsedCallback()
 {
+    Write_Command(Calculate_Command());
+}
+
+int16_t Class_Motor_DJI_C620::Calculate_Command()
+{
     PID_Calculate();
 
-    Out = (Target_Torque + Feedforward_Torque) / CURRENT_TO_TORQUE / Gearbox_Rate * CURRENT_TO_OUT;
-    Basic_Math_Constrain(&Out, -OUT_MAX, OUT_MAX);
-
-    Output();
+    float command = (Target_Torque + Feedforward_Torque) / CURRENT_TO_TORQUE / Gearbox_Rate * CURRENT_TO_OUT;
+    Basic_Math_Constrain(&command, -OUT_MAX, OUT_MAX);
 
     Feedforward_Torque = 0.0f;
     Feedforward_Omega = 0.0f;
+    return static_cast<int16_t>(command);
+}
+
+void Class_Motor_DJI_C620::Get_Command_Power_Coefficients(float &quadratic, float &linear, float &constant) const
+{
+    // 将反馈估算模型的输入改写为 CAN 指令和减速箱前角速度。
+    const float torque_per_command = CURRENT_TO_TORQUE / CURRENT_TO_OUT;
+    const float motor_omega = Rx_Data.Now_Omega * Gearbox_Rate;
+    quadratic = POWER_K_2 * torque_per_command * torque_per_command;
+    linear = POWER_K_0 * torque_per_command * motor_omega;
+    constant = POWER_K_1 * motor_omega * motor_omega + POWER_A;
 }
 
 /**
@@ -933,10 +947,11 @@ void Class_Motor_DJI_C620::PID_Calculate()
  * @brief 电机数据输出到CAN总线发送缓冲区
  *
  */
-void Class_Motor_DJI_C620::Output()
+void Class_Motor_DJI_C620::Write_Command(int16_t command)
 {
-    Tx_Data[0] = (int16_t) Out >> 8;
-    Tx_Data[1] = (int16_t) Out;
+    const auto raw = static_cast<uint16_t>(command);
+    Tx_Data[0] = static_cast<uint8_t>(raw >> 8);
+    Tx_Data[1] = static_cast<uint8_t>(raw);
 }
 
 /************************ COPYRIGHT(C) USTC-ROBOWALKER **************************/

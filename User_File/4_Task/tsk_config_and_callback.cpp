@@ -139,8 +139,9 @@ void Task1ms_Callback()
     const bool remote_online = DR16::Get_Data(remote);
     const auto mode = Chassis_FSM::Update(remote, remote_online);
 
-    if (previous_mode == Chassis_FSM::CLIMB && mode != previous_mode)
-        Climb::Disable();
+    // 后腿使能后，普通行驶和小陀螺都持续保持零位。
+    if (mode == Chassis_FSM::NORMAL || mode == Chassis_FSM::SPIN)
+        Chassis_Control::Run_Climb(false);
 
     switch (mode)
     {
@@ -151,13 +152,14 @@ void Task1ms_Callback()
             Chassis_Control::Run_Spin(remote);
             break;
         case Chassis_FSM::CLIMB:
-            Chassis_Control::Disable();
+            Chassis_Control::Run_Normal(remote);
             // 仅入挡时使能，故障退出后不在同一挡位自动重试。
             if (previous_mode != mode)
                 Climb::Enable();
-            Chassis_Control::Run_Climb();
+            Chassis_Control::Run_Climb(true);
             break;
         default:
+            Climb::Disable();
             Chassis_Control::Disable();
             break;
     }
@@ -190,6 +192,8 @@ void Task1ms_Callback()
     if (count >= 100)
     {
         count = 0;
+        // 每 100 ms 更新电机在线状态，供后轮交叉耦合判断反馈是否可用。
+        Chassis_Motor::Alive_Check();
     }
 
     // 看门狗

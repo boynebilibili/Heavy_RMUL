@@ -3,6 +3,7 @@
 //
 
 #include "ChassisMotor.h"
+#include "PowerControl.h"
 #include "2_Device/Motor/Motor_DJI/dvc_motor_dji.h"
 namespace Chassis_Motor {
     Class_Motor_DJI_C620 Motor[4];
@@ -30,7 +31,7 @@ namespace Chassis_Motor {
                 0.004078f,     // Kd
                 0.0f,          // Kf
                 0.003662f,     // 积分输出限幅
-                0.5f,          // 力矩输出限幅 Nm
+                3.0f,          // 力矩输出限幅 Nm
                 0.001f         // 控制周期 1ms
             );
         }
@@ -38,9 +39,20 @@ namespace Chassis_Motor {
 
     void Calculate()
     {
-        for (auto &motor : Motor)
+        Power_Control::Wheel_Command commands[4];
+        for (int i = 0; i < 4; ++i)
         {
-            motor.TIM_Calculate_PeriodElapsedCallback();
+            auto &motor = Motor[i];
+            auto &wheel = commands[i];
+            wheel.command = motor.Calculate_Command();
+            motor.Get_Command_Power_Coefficients(wheel.quadratic, wheel.linear, wheel.constant);
+        }
+
+        Power_Control::Limit(commands, Power_Control::Get_Power_Budget());
+
+        for (int i = 0; i < 4; ++i)
+        {
+            Motor[i].Write_Command(commands[i].command);
         }
     }
 

@@ -68,7 +68,7 @@ namespace Climb
         {
             // 使能前保持当前位置
             motor.Set_Control_Angle(motor.Get_Now_Angle());
-            motor.Set_Control_Omega(0.2f);
+            motor.Set_Control_Omega(0.4f);
 
             motor.CAN_Send_Enter();
         }

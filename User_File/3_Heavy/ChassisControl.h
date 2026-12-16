@@ -18,7 +18,7 @@ namespace Chassis_Control
 
     void Run_Normal(const DR16::Remote_Data &remote);
     void Run_Spin(const DR16::Remote_Data &remote);
-    void Run_Climb();
+    void Run_Climb(bool extend);
     void Disable();
 }
 

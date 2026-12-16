@@ -8,6 +8,7 @@
 #include "2_Device/BSP/BMI088/bsp_bmi088.h"
 #include "3_Heavy/ChassisClimbingMotorControl.h"
 #include "3_Heavy/GimbalYaw.h"
+#include "3_Heavy/PowerControl.h"
 
 extern USBD_HandleTypeDef hUsbDeviceHS;
 
@@ -15,7 +16,8 @@ namespace Debug
 {
     Class_Vofa_USB Vofa;
 
-    float Data[17] = {};
+    constexpr int channel_count = 20;
+    float Data[channel_count] = {};
 
     void Init()
     {
@@ -24,7 +26,7 @@ namespace Debug
         Vofa.Init();
 
         Vofa.Set_Data(
-            17,
+            channel_count,
             &Data[0],
             &Data[1],
             &Data[2],
@@ -37,7 +39,8 @@ namespace Debug
             &Data[9],//dm电机角度
             &Data[10],//dm电机角度
             &Data[11], // MS9015 V3 电机角度
-            &Data[12], &Data[13], &Data[14], &Data[15], &Data[16]
+            &Data[12], &Data[13], &Data[14], &Data[15], &Data[16],
+            &Data[17], &Data[18], &Data[19]
         );
     }
 
@@ -96,6 +99,11 @@ namespace Debug
         Data[14] = yaw.command;
         Data[15] = yaw.heading_error;
         Data[16] = static_cast<float>(yaw.status);
+
+        const auto power = Power_Control::Get_Diagnostics();
+        Data[17] = power.requested_power_w;
+        Data[18] = power.limited_power_w;
+        Data[19] = power.power_ratio;
         Vofa.TIM_1ms_Write_PeriodElapsedCallback();
     }
 }
